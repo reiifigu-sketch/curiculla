@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Filament Catalog</title>
+<meta name="claude:search" content="Filament inventory catalog for 3D printing. Search, filter, sort and group spools by brand, material or color, switch between card grid and table, and add or edit entries. Dark dashboard look with glowing colored spool cards, similar to an inventory manager.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#0f0f11;--panel:#17171a;--card:#101216;--card2:#14161b;--line:#26272c;--text:#f4f4f5;--mut:#8b8d96;--field:#1c1d21;--accent:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--track:#2a2b30;--spool:#8a8d94;--spool2:#4a4c52;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f1f1f3;--panel:#fff;--card:#fff;--card2:#f6f6f8;--line:#e2e2e7;--text:#18181b;--mut:#6b6d76;--field:#f4f4f6;--track:#e4e4e8;--spool:#c9ccd3;--spool2:#9a9da6;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f1f1f3;--panel:#fff;--card:#fff;--card2:#f6f6f8;--line:#e2e2e7;--text:#18181b;--mut:#6b6d76;--field:#f4f4f6;--track:#e4e4e8;--spool:#c9ccd3;--spool2:#9a9da6;color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.stat{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px}
+.stat small{display:block;color:var(--mut);font-size:11px}.stat b{font-size:22px;font-weight:700}
+.stat.low{border-color:#5b4310;background:#f59e0b12}.stat.low b{color:var(--warn)}
+.stat.out{border-color:#5b1d25;background:#ef444412}.stat.out b{color:#f43f7e}
+.stat.sup b{color:var(--warn)}
+.panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+.search{position:relative;flex:1 1 280px;max-width:420px}
+.search input{width:100%;height:34px;padding:0 10px 0 32px;border-radius:8px;background:var(--field);border:1px solid var(--line);outline:none}
+.search svg{position:absolute;left:10px;top:9px;width:15px;height:15px;color:var(--mut)}
+.right{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--field)}
+.seg button{border:0;background:none;padding:0 9px;height:28px;cursor:pointer;color:var(--mut);display:grid;place-items:center}
+.seg button.on{background:var(--accent);color:#fff}
+.seg svg{width:15px;height:15px}
+.primary{height:34px;padding:0 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600;cursor:pointer}
+.primary:hover{filter:brightness(1.1)}
+.filters{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;align-items:flex-end}
+.f label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+.f select{height:30px;border-radius:8px;background:var(--field);border:1px solid var(--line);padding:0 8px;min-width:110px}
+.f .seg button{padding:0 11px;font-size:12px;font-weight:500}
+.f .seg button.on.mat{background:var(--accent)}
+.ibtn{height:30px;width:30px;border-radius:8px;background:var(--field);border:1px solid var(--line);cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.gh{grid-column:1/-1;margin:10px 0 0;font-weight:600;display:flex;gap:8px;align-items:center}
+.gh span{color:var(--mut);font-weight:400;font-size:12px}
+.card{position:relative;overflow:hidden;text-align:left;cursor:pointer;padding:0;border:1px solid var(--line);border-radius:12px;background:radial-gradient(120% 90% at 0% 25%,color-mix(in srgb,var(--c) 26%,transparent),transparent 62%),linear-gradient(180deg,var(--card2),var(--card));display:grid;grid-template-columns:minmax(114px,44%) 1fr;min-height:150px}
+.card:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--line))}
+.card:focus-visible,.primary:focus-visible,.ibtn:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.art{height:124px;overflow:hidden}.art svg{height:124px;width:auto;margin-left:-8px;display:block;filter:drop-shadow(0 5px 8px #0007)}
+.info{padding:12px 12px 0 0;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0}
+.info h3{margin:0;font-size:12px;line-height:1.15;font-weight:700;text-align:left;align-self:flex-start;text-transform:uppercase}
+.info .br{align-self:flex-start;color:var(--mut);font-size:11px;margin-bottom:6px}
+.big{font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.sp{font-size:10px;color:var(--mut);text-transform:uppercase}
+.st{font-size:10px;font-weight:700;text-transform:uppercase}
+.st.in{color:var(--ok)}.st.low{color:var(--warn)}.st.out{color:var(--bad)}
+.low-b{grid-column:1/-1;border-top:1px solid var(--line);padding:8px 12px 10px}
+.meta{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6px;font-size:10px;color:var(--mut)}
+.meta b{display:block;color:var(--text);font-size:10px;font-weight:600;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:10px}
+.bar b{font-weight:700}.bar i{flex:1;height:4px;border-radius:4px;background:var(--track);overflow:hidden}
+.bar u{display:block;height:100%;background:var(--bc);border-radius:4px}.bar span{color:var(--mut)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:12px}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--field)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:40px 0}
+dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:0;width:min(520px,calc(100% - 24px))}
+dialog::backdrop{background:#000a}
+dialog form{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+dialog h2{grid-column:1/-1;margin:0 0 2px;font-size:16px}
+dialog label{font-size:11px;color:var(--mut);display:block}
+dialog input,dialog select{width:100%;height:34px;margin-top:4px;border-radius:8px;background:var(--field);border:1px solid var(--line);padding:0 10px;color:var(--text)}
+dialog input[type=color]{padding:2px;cursor:pointer}
+dialog .full{grid-column:1/-1}
+.acts{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
+.acts .sp2{flex:1}
+.ghost{height:34px;padding:0 14px;border-radius:8px;background:var(--field);border:1px solid var(--line);cursor:pointer}
+.danger{color:var(--bad)}.danger.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+@media (max-width:560px){.stats{grid-template-columns:repeat(2,1fr)}dialog form{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset=".28" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".65"/></linearGradient><linearGradient id="sx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient><radialGradient id="fW" cx=".32" cy=".28" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9ccd3"/></radialGradient><radialGradient id="fG" cx=".32" cy=".28" r=".9"><stop offset="0" stop-color="#707279"/><stop offset="1" stop-color="#34363b"/></radialGradient><clipPath id="bd"><ellipse cx="52" cy="65" rx="34" ry="52"/><rect x="52" y="13" width="28" height="104"/></clipPath></defs></svg>
+<div class="wrap" id="fim">
+  <div class="stats" id="stats"></div>
+  <div class="panel">
+    <div class="row">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search catalog…" aria-label="Search catalog"></div>
+      <div class="right"><span id="count"></span>
+        <div class="seg" role="group" aria-label="View"><button id="vGrid" class="on" title="Cards" aria-label="Cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button><button id="vTable" title="Table" aria-label="Table"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 11h16M10 5v14"/></svg></button></div>
+        <button class="primary" id="add">+ Add to Catalog</button></div>
+    </div>
+    <div class="filters">
+      <div class="f"><label for="sort">Sort by</label><div style="display:flex;gap:6px"><select id="sort"><option value="name">Name</option><option value="grams">Weight</option><option value="spools">Spools</option><option value="id">ID</option></select><button class="ibtn" id="dir" aria-label="Toggle sort direction">↑</button></div></div>
+      <div class="f"><label for="fMat">Filter by</label><select id="fMat"></select></div>
+      <div class="f"><label for="fBrand">&nbsp;</label><select id="fBrand"></select></div>
+      <div class="f"><label for="fColor">&nbsp;</label><select id="fColor"></select></div>
+      <div class="f"><label for="fStock">&nbsp;</label><select id="fStock"><option value="">All Stock Status</option><option value="in">In stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></div>
+      <div class="f"><label for="fQ">&nbsp;</label><select id="fQ"><option value="">All Data Quality</option><option value="ok">Complete</option><option value="bad">Incomplete</option></select></div>
+      <div class="f" style="margin-left:auto"><label>Group by</label><div class="seg" id="grp"><button data-g="" class="on">No Group</button><button data-g="brand">Brand</button><button data-g="material">Material</button><button data-g="color">Color</button></div></div>
+    </div>
+  </div>
+  <div id="out"></div>
+</div>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="dTitle">Add to Catalog</h2>
+  <label class="full">Name<input name="name" required maxlength="60"></label>
+  <label>Brand<input name="brand" list="dlBrand" maxlength="40"></label>
+  <label>Material<input name="material" list="dlMat" required maxlength="20"></label>
+  <label>Color name<input name="color" maxlength="30"></label>
+  <label>Color swatch<input name="hex" type="color" value="#3b82f6"></label>
+  <label>Variant<input name="variant" maxlength="20" value="Standard"></label>
+  <label>Diameter<select name="diameter"><option>1.75</option><option>2.85</option></select></label>
+  <label>Spools<input name="spools" type="number" min="0" step="1" value="1"></label>
+  <label>Spool weight, g<input name="spoolWeight" type="number" min="1" step="1" value="1000"></label>
+  <label class="full">Remaining total, g<input name="grams" type="number" min="0" step="1" value="1000"></label>
+  <div class="acts"><button type="button" class="ghost danger" id="del">Delete</button><span class="sp2"></span><button type="button" class="ghost" id="cancel">Cancel</button><button class="primary" id="save" type="submit">Save changes</button></div>
+</form></dialog>
+<datalist id="dlBrand"></datalist><datalist id="dlMat"></datalist>
+
+<script>
+(function(){
+var KEY='fim-catalog-v1';
+var S=[[203,'ABS Azure','Bambu Lab','Azure (Blue)','#2f6df0','ABS','Standard',1,1000],[202,'ABS Bambu Green','Bambu Lab','Bambu Green','#22c55e','ABS','Standard',1,1000],[67,'ABS Black','Bambu Lab','Black','#1a1a1a','ABS','Standard',1,1000],[337,'ABS GF Black','ERYONE','Black','#1a1a1a','ABS','GF',3,3000],[168,'ABS Gold','kexcelled','Gold','#d4a017','ABS','Standard',1,1000],[309,'ABS Hyper Speed Black','ERYONE','Black','#1a1a1a','ABS','Rapid',3,3000],[66,'ABS White','Bambu Lab','White','#f5f5f5','ABS','Standard',1,1000],[373,'ASA Black','ISANMATE','Black','#1a1a1a','ASA','Standard',1,1000],[150,'ASA Blue','iSANGHU','Blue','#3b82f6','ASA','Standard',1,1000],[374,'ASA GF Black','ERYONE','Black','#1a1a1a','ASA','GF',4,4000],[362,'ASA Light Purple','Likesilk','Light Purple','#8b5cf6','ASA','Silk',1,1000],[306,'ASA Marble','iSANGHU','Marble','#9ca3af','ASA','Marble',1,1000],[301,'ASA Orange','iSANGHU','Orange','#f97316','ASA','Standard',1,1000],[360,'ASA Red','Likesilk','Red','#ef4444','ASA','Silk',1,433],[305,'ASA Red','iSANGHU','Red','#ef4444','ASA','Standard',0,0],[310,'ASA White','ERYONE','White','#f5f5f5','ASA','Standard',5,5000],[410,'PLA Basic Orange','Bambu Lab','Orange','#f97316','PLA','Basic',2,2000],[411,'PETG HF Black','Bambu Lab','Black','#1a1a1a','PETG','HF',1,320],[412,'PLA Matte Ivory','Bambu Lab','Ivory','#e8e0c8','PLA','Matte',1,1000],[413,'TPU 95A Blue','Bambu Lab','Blue','#3b82f6','TPU','95A',1,250]];
+var items=load()||S.map(function(r){return{id:r[0],name:r[1],brand:r[2],color:r[3],hex:r[4],material:r[5],variant:r[6],diameter:'1.75',spools:r[7],spoolWeight:1000,grams:r[8]}});
+function load(){try{var v=localStorage.getItem(KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+var st={q:'',sort:'name',asc:true,mat:'',brand:'',color:'',stock:'',qual:'',group:'',view:'grid'};
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function status(i){return i.grams<=0?'out':i.grams<500?'low':'in'}
+function quality(i){return(i.brand&&i.color&&i.hex&&i.name)?'ok':'bad'}
+function pct(i){var cap=Math.max(i.spools,1)*i.spoolWeight;return i.grams<=0?0:Math.min(100,Math.round(i.grams/cap*100))}
+function lum(h){var n=parseInt(h.slice(1),16);return(.299*(n>>16)+.587*((n>>8)&255)+.114*(n&255))/255}
+function barColor(h){return lum(h)<.25?'#6b6d76':h}
+var LBL={in:'In stock',low:'Low stock',out:'Out of stock'};
+function spool(i){var h=i.hex,w=/bambu/i.test(i.brand||''),c=lum(h)<.2?'#25262a':h,k=.655,X=80,Y=65,ln=w?'rgba(0,0,0,.2)':'rgba(0,0,0,.5)',s='<svg viewBox="0 0 122 130" aria-hidden="true">';
+var E=function(rx,ry,a,cx){return '<ellipse cx="'+(cx||X)+'" cy="'+Y+'" rx="'+rx+'" ry="'+ry+'" '+a+'/>'};
+/* back flange */
+s+=E(38,58,'fill="#8a8d94"',46)+E(38,58,'fill="url(#sx)"',46);
+/* wound filament */
+s+=E(34,52,'fill="'+c+'"',52)+'<rect x="52" y="13" width="28" height="104" fill="'+c+'"/>';
+var p='';for(var y=14;y<=116;y+=3.2)p+='M0 '+y.toFixed(1)+'H100';
+s+='<g clip-path="url(#bd)"><path d="'+p+'" stroke="rgba(0,0,0,.2)" stroke-width=".55" fill="none"/><path d="M30 0V130M40 0V130" stroke="rgba(255,255,255,.05)" stroke-width="1.5"/></g>';
+s+=E(34,52,'fill="url(#sh)"',52)+'<rect x="52" y="13" width="28" height="104" fill="url(#sh)"/>'+E(34,52,'fill="none" stroke="rgba(0,0,0,.35)" stroke-width=".8"',52);
+/* shadow of front flange */
+s+=E(38,58,'fill="#000" opacity=".38"',76);
+/* front flange */
+s+=E(38,58,'fill="'+(w?'url(#fW)':'url(#fG)')+'" stroke="'+(w?'rgba(0,0,0,.28)':'rgba(255,255,255,.25)')+'" stroke-width="1.2"');
+s+=E(34.5,53,'fill="none" stroke="'+ln+'" stroke-width=".8"')+E(30,46,'fill="rgba(0,0,0,.07)" stroke="'+ln+'" stroke-width=".8"');
+if(w){[43,38,33,28.5].forEach(function(r){s+=E((r*k).toFixed(1),r,'fill="none" stroke="rgba(0,0,0,.34)" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="0.01 3.6"')})}
+else{var d='';for(var a=0;a<8;a++){var t=(22.5+45*a)*Math.PI/180;d+='M'+(X+k*24*Math.cos(t)).toFixed(1)+' '+(Y+24*Math.sin(t)).toFixed(1)+'L'+(X+k*44*Math.cos(t)).toFixed(1)+' '+(Y+44*Math.sin(t)).toFixed(1)}
+ s+='<path d="'+d+'" stroke="rgba(0,0,0,.42)" stroke-width="2.8" fill="none"/><path d="'+d+'" stroke="rgba(255,255,255,.1)" stroke-width=".8" fill="none" transform="translate(-1.6 -1)"/>'+E(22,34,'fill="none" stroke="'+ln+'" stroke-width=".8"')}
+/* hub */
+s+=E(16,24.5,'fill="'+(w?'#e4e6ea':'#4b4d53')+'" stroke="'+ln+'"')+E(12.5,19,'fill="none" stroke="rgba(255,255,255,.4)"')+E(9.8,15,'fill="#0b0c0f"')+E(6,11,'fill="#1e2025"',82);
+return s+'</svg>'}
+function card(i){var s=status(i),p=pct(i);
+return '<button class="card" data-id="'+i.id+'" style="--c:'+i.hex+';--bc:'+barColor(i.hex)+'" aria-label="Edit '+esc(i.name)+'"><div class="art">'+spool(i)+'</div><div class="info"><h3>'+esc(i.name)+'</h3><div class="br">'+esc(i.brand)+'</div><div class="big">'+i.grams+'g</div><div class="sp">'+i.spools+' spool'+(i.spools==1?'':'s')+'</div><div class="st '+s+'">'+LBL[s]+'</div></div><div class="low-b"><div class="meta"><div>Color<b>'+esc(i.color||'—')+'</b></div><div>Variant<b>'+esc(i.variant||'—')+'</b></div><div>Diameter<b>'+esc(i.diameter)+'mm</b></div></div><div class="bar"><b>FS-'+i.id+'</b><i><u style="width:'+p+'%"></u></i><span>'+p+'%</span></div></div></button>'}
+function table(list){return '<div class="panel tw"><table><thead><tr><th>ID</th><th>Name</th><th>Brand</th><th>Material</th><th>Color</th><th>Variant</th><th>Ø</th><th>Spools</th><th>Grams</th><th>Status</th></tr></thead><tbody>'+list.map(function(i){var s=status(i);return '<tr tabindex="0" data-id="'+i.id+'"><td>FS-'+i.id+'</td><td>'+esc(i.name)+'</td><td>'+esc(i.brand)+'</td><td>'+esc(i.material)+'</td><td><span class="dot" style="background:'+i.hex+'"></span>'+esc(i.color)+'</td><td>'+esc(i.variant)+'</td><td>'+esc(i.diameter)+'</td><td>'+i.spools+'</td><td>'+i.grams+'g</td><td class="st '+s+'">'+LBL[s]+'</td></tr>'}).join('')+'</tbody></table></div>'}
+function uniq(k){var o={};items.forEach(function(i){if(i[k])o[i[k]]=1});return Object.keys(o).sort(function(a,b){return a.localeCompare(b)})}
+function fillSel(id,k,all){var el=$(id),v=st[k==='material'?'mat':k];el.innerHTML='<option value="">'+all+'</option>'+uniq(k).map(function(x){return '<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>'}).join('')}
+function render(){
+fillSel('fMat','material','All Materials');fillSel('fBrand','brand','All Brands');fillSel('fColor','color','All Colors');
+$('dlBrand').innerHTML=uniq('brand').map(function(x){return '<option value="'+esc(x)+'">'}).join('');$('dlMat').innerHTML=uniq('material').map(function(x){return '<option value="'+esc(x)+'">'}).join('');
+var cnt={in:0,low:0,out:0};items.forEach(function(i){cnt[status(i)]++});
+var sup=items.filter(function(i){return quality(i)==='bad'}).length;
+$('stats').innerHTML='<div class="stat"><small>In Stock</small><b>'+cnt.in+'</b></div><div class="stat low"><small>Low Stock</small><b>'+cnt.low+'</b></div><div class="stat out"><small>Out of Stock</small><b>'+cnt.out+'</b></div><div class="stat sup"><small>Needs Data</small><b>'+sup+'</b></div>';
+var q=st.q.toLowerCase();
+var list=items.filter(function(i){
+ return(!q||[i.name,i.brand,i.color,i.material,i.variant,'FS-'+i.id].join(' ').toLowerCase().indexOf(q)>-1)&&(!st.mat||i.material===st.mat)&&(!st.brand||i.brand===st.brand)&&(!st.color||i.color===st.color)&&(!st.stock||status(i)===st.stock)&&(!st.qual||quality(i)===st.qual)});
+list.sort(function(a,b){var x=a[st.sort],y=b[st.sort],r=typeof x==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true});return st.asc?r:-r});
+$('count').textContent=list.length+' of '+items.length;
+var html='';
+if(!list.length){html='<div class="grid"><div class="empty">Nothing matches. Clear a filter or add a new spool.</div></div>'}
+else if(st.view==='table'){html=table(list)}
+else if(!st.group){html='<div class="grid">'+list.map(card).join('')+'</div>'}
+else{var g={},ord=[];list.forEach(function(i){var k=i[st.group]||'Unspecified';if(!g[k]){g[k]=[];ord.push(k)}g[k].push(i)});ord.sort(function(a,b){return a.localeCompare(b)});
+ html='<div class="grid">'+ord.map(function(k){return '<div class="gh">'+esc(k)+'<span>'+g[k].length+'</span></div>'+g[k].map(card).join('')}).join('')+'</div>'}
+$('out').innerHTML=html;
+$('vGrid').classList.toggle('on',st.view==='grid');$('vTable').classList.toggle('on',st.view==='table');$('dir').textContent=st.asc?'↑':'↓';
+[].forEach.call($('grp').children,function(b){b.classList.toggle('on',b.dataset.g===st.group)});
+}
+/* events */
+$('q').oninput=function(e){st.q=e.target.value;render()};
+$('sort').onchange=function(e){st.sort=e.target.value;render()};
+$('dir').onclick=function(){st.asc=!st.asc;render()};
+$('fMat').onchange=function(e){st.mat=e.target.value;render()};
+$('fBrand').onchange=function(e){st.brand=e.target.value;render()};
+$('fColor').onchange=function(e){st.color=e.target.value;render()};
+$('fStock').onchange=function(e){st.stock=e.target.value;render()};
+$('fQ').onchange=function(e){st.qual=e.target.value;render()};
+$('grp').onclick=function(e){var b=e.target.closest('button');if(b){st.group=b.dataset.g;render()}};
+$('vGrid').onclick=function(){st.view='grid';render()};
+$('vTable').onclick=function(){st.view='table';render()};
+$('out').onclick=function(e){var t=e.target.closest('[data-id]');if(t)openDlg(+t.dataset.id)};
+$('out').onkeydown=function(e){if(e.key==='Enter'){var t=e.target.closest('tr[data-id]');if(t)openDlg(+t.dataset.id)}};
+$('add').onclick=function(){openDlg(null)};
+/* dialog */
+var dlg=$('dlg'),frm=$('frm'),cur=null,armed=false;
+function openDlg(id){cur=id;armed=false;var d=$('del');d.classList.remove('arm');d.textContent='Delete';
+ var i=id==null?{name:'',brand:'',color:'',hex:'#3b82f6',material:'',variant:'Standard',diameter:'1.75',spools:1,spoolWeight:1000,grams:1000}:items.filter(function(x){return x.id===id})[0];
+ $('dTitle').textContent=id==null?'Add to Catalog':'FS-'+i.id+' · '+i.name;$('save').textContent=id==null?'Add to catalog':'Save changes';d.style.display=id==null?'none':'';
+ ['name','brand','color','hex','material','variant','diameter','spools','spoolWeight','grams'].forEach(function(k){frm.elements[k].value=i[k]});
+ frm.dataset.prev=i.spools*i.spoolWeight;dlg.showModal()}
+function syncGrams(){var s=+frm.elements.spools.value||0,w=+frm.elements.spoolWeight.value||0;if(+frm.elements.grams.value===+frm.dataset.prev){frm.elements.grams.value=s*w}frm.dataset.prev=s*w}
+frm.elements.spools.oninput=syncGrams;frm.elements.spoolWeight.oninput=syncGrams;
+$('cancel').onclick=function(){dlg.close()};
+$('del').onclick=function(){if(!armed){armed=true;this.classList.add('arm');this.textContent='Confirm delete';return}
+ items=items.filter(function(x){return x.id!==cur});persist();dlg.close();render()};
+frm.onsubmit=function(e){e.preventDefault();var f=frm.elements,n=function(k){return Math.max(0,Math.round(+f[k].value||0))};
+ var o={name:f.name.value.trim(),brand:f.brand.value.trim(),color:f.color.value.trim(),hex:f.hex.value,material:f.material.value.trim().toUpperCase(),variant:f.variant.value.trim(),diameter:f.diameter.value,spools:n('spools'),spoolWeight:Math.max(1,n('spoolWeight')),grams:n('grams')};
+ if(cur==null){o.id=items.reduce(function(m,x){return Math.max(m,x.id)},0)+1;items.push(o)}
+ else{items=items.map(function(x){return x.id===cur?Object.assign({},x,o):x})}
+ persist();dlg.close();render()};
+render();
+})();
+</script>
+</body>
+</html>

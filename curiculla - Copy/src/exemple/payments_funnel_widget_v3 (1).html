@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payments — Funnel analytics v3</title>
+<style>
+:root{--ink:#17191f;--muted:#a0a4ad;--line:#e8ebef;--blue:#1767e9;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.widget{width:min(1280px,calc(100% - 32px));margin:28px auto;background:#fff;border:1px solid #eceef1;border-radius:17px;box-shadow:0 8px 32px rgba(24,39,75,.045);overflow:hidden}
+.top{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 28px}h1{font-size:25px;letter-spacing:-.7px;font-weight:680;margin:0}.more{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:#4f5662;font-size:21px;cursor:pointer}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 20px}.metric{min-width:0;padding:15px 17px 9px;border-left:1px solid var(--line);cursor:pointer;transition:background .2s}.metric:first-child{border-left:0}.metric.active{background:linear-gradient(180deg,rgba(239,247,255,.76),rgba(255,255,255,0) 100%)}
+.metric-label{font-size:13px;color:#a0a4ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}.metric.active .metric-label{color:#343943;font-weight:650}.metric-value{font-size:34px;letter-spacing:-1.1px;font-weight:470;color:#b0b4bc;line-height:1.1}.metric.active .metric-value{color:#17191f;font-weight:650}.metric-value input{font:inherit;color:inherit;letter-spacing:inherit;width:100%;min-width:0;border:0;outline:0;background:transparent;padding:0}.metric-value input:focus{box-shadow:0 1px 0 var(--blue)}.metric-hint{font-size:11px;color:#a4a9b2;margin-top:5px;min-height:14px}
+.chart-wrap{position:relative;height:300px;padding:0 20px 0}#chart{width:100%;height:100%;display:block;overflow:visible}.tooltip{position:absolute;z-index:3;top:42%;left:52%;transform:translate(-50%,-50%);padding:11px 16px;border:1px solid #e6eaf0;border-radius:30px;background:rgba(255,255,255,.91);box-shadow:0 7px 22px rgba(29,54,94,.13);font-size:13px;color:#858c98;white-space:nowrap;pointer-events:none;backdrop-filter:blur(8px)}.tooltip strong{color:#303744}.tooltip .sep{color:#c4c9d1;padding:0 5px}
+.question{background:linear-gradient(105deg,#e9f2ff 0%,#dceaff 49%,#e9f3ff 100%);border-top:1px solid #e1edfc;padding:17px 22px 18px}.question-head{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;color:#455267;margin-bottom:13px}.spark{font-size:20px;color:#718fbf}.prompt{min-height:54px;background:#fff;border:1px solid #e7edf6;border-radius:13px;box-shadow:0 2px 7px rgba(44,78,125,.06);display:flex;align-items:center;gap:8px;padding:8px 14px}.prompt input{flex:1;min-width:100px;border:0;outline:0;font:600 15px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#303640;background:transparent}.stage-token{display:inline-flex;align-items:center;background:#fff0cf;color:#a87820;border:1px solid #f5e3b9;border-radius:7px;padding:4px 8px;font-size:13px;font-weight:650;white-space:nowrap}.ask{border:0;border-radius:9px;background:#1f67e9;color:white;padding:10px 14px;font-weight:650;cursor:pointer}.result{display:none;margin:14px 22px 20px;padding:14px 16px;border:1px solid #e7edf6;border-radius:12px;background:#fbfcfe;color:#515b6b;font-size:14px;line-height:1.5}.result.show{display:block}.footer{display:flex;justify-content:space-between;gap:12px;padding:0 24px 15px;color:#a0a5ae;font-size:11px}
+@media(max-width:760px){.widget{width:calc(100% - 16px);margin:8px auto}.top{padding:0 16px;height:66px}h1{font-size:21px}.metrics{padding:0 8px;grid-template-columns:repeat(5,minmax(115px,1fr));overflow-x:auto}.metric{padding:13px 11px 8px}.metric-value{font-size:27px}.metric-label{font-size:11px}.chart-wrap{height:245px;padding:0 8px}.tooltip{font-size:10px;padding:8px 10px;top:43%}.question{padding:14px 12px}.question-head{font-size:14px}.prompt{flex-wrap:wrap;padding:9px}.prompt input{order:2;flex-basis:100%;font-size:13px}.stage-token{order:1}.ask{order:3;margin-left:auto}.footer{padding:0 14px 13px;font-size:10px}}
+</style></head>
+<body>
+<section class="widget" id="paymentsWidget" aria-label="Payments funnel analytics">
+<header class="top"><h1>Payments</h1><button class="more" type="button" aria-label="More options">···</button></header>
+<div class="metrics" id="metrics"></div>
+<div class="chart-wrap" id="chartWrap"><svg id="chart" viewBox="0 0 1200 300" preserveAspectRatio="none" role="img" aria-label="Payments funnel chart"></svg><div class="tooltip" id="tooltip"></div></div>
+<section class="question"><div class="question-head"><span class="spark">✣</span><span>What would you like to explore next?</span><span style="margin-left:auto;color:#7f91a9">⌃</span></div><form class="prompt" id="promptForm"><input id="promptText" aria-label="Ask a question" value="I want to know what caused the drop-off from authorized to successful payments"><span class="stage-token" id="stageToken">/successful payments</span><button class="ask" type="submit">Explore</button></form></section>
+<div class="result" id="result" aria-live="polite"></div><div class="footer"><span>Click a stage to inspect it · Edit values directly · Double-click a title to rename</span><span>Illustrative data · Local interactive demo</span></div>
+</section>
+<script>
+(()=>{
+const stages=[{label:'Initiated Payments',value:65200},{label:'Authorized Payments',value:54800},{label:'Successful Payments',value:48600},{label:'Payouts to Merchants',value:38300},{label:'Completed Transactions',value:32900}];let selected=2;
+const metrics=document.getElementById('metrics'),chart=document.getElementById('chart'),tooltip=document.getElementById('tooltip'),token=document.getElementById('stageToken'),promptText=document.getElementById('promptText'),result=document.getElementById('result');
+const fmt=n=>Math.round(n).toLocaleString('en-US'),short=n=>(n/1000).toFixed(1).replace(/\.0$/,'')+'k',pct=n=>(Math.round(n*10)/10)+'%';
+const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const conversion=i=>i===0?100:stages[i-1].value===0?0:stages[i].value/stages[i-1].value*100,drop=i=>i===0?0:100-conversion(i);
+function parseValue(v){let m=String(v).trim().replace(/[\s,]/g,'').match(/^(\d+(?:\.\d+)?)\s*([kK])?$/);return m?Number(m[1])*(m[2]?1000:1):NaN}
+function renderMetrics(){metrics.innerHTML='';stages.forEach((s,i)=>{let el=document.createElement('div');el.className='metric'+(i===selected?' active':'');el.innerHTML=`<div class="metric-label" title="Double-click to rename">${safe(s.label)}</div><div class="metric-value"><input aria-label="${safe(s.label)} value" inputmode="decimal" data-value="${i}" value="${short(s.value)}"></div><div class="metric-hint">${i===0?'Starting volume':`${pct(conversion(i))} conversion · ${pct(drop(i))} drop-off`}</div>`;el.addEventListener('click',e=>{if(e.target.tagName==='INPUT')return;selected=i;render()});el.querySelector('.metric-label').addEventListener('dblclick',e=>{e.stopPropagation();let v=prompt('Rename stage',s.label);if(v&&v.trim()){s.label=v.trim();render()}});let input=el.querySelector('input');input.addEventListener('focus',()=>input.select());input.addEventListener('change',()=>{let n=parseValue(input.value);if(Number.isFinite(n)){s.value=n;render()}else input.value=short(s.value)});input.addEventListener('keydown',e=>{if(e.key==='Enter')input.blur()});metrics.appendChild(el)})}
+function renderChart(){
+const W=1200,H=300,L=62,R=8,T=12,B=10,base=H-B,plotH=H-T-B,max=Math.max(70000,...stages.map(s=>s.value))*1.02,step=(W-L-R)/stages.length,gap=18,barW=step-gap;
+const bars=stages.map((s,i)=>{const x=L+i*step+gap/2,y=base-s.value/max*plotH;return{x,y,w:barW,h:base-y};});
+const defs=`<defs>
+  <!-- Unselected bars: saturated blue at the top, washed blue toward the base. -->
+  <linearGradient id="barBase" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#155bdc"/>
+    <stop offset=".46" stop-color="#3989ed"/>
+    <stop offset="1" stop-color="#b7d8f7"/>
+  </linearGradient>
+  <!-- The active column's gradient runs horizontally, as in the reference. -->
+  <linearGradient id="barSelected" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#0878f5"/>
+    <stop offset=".48" stop-color="#145be9"/>
+    <stop offset="1" stop-color="#2523bd"/>
+  </linearGradient>
+  <!-- One continuous gradient on each connector face; no duplicate bevels. -->
+  <linearGradient id="connectorFill" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+    <stop offset="0" stop-color="#7fb4ef" stop-opacity=".96"/>
+    <stop offset=".52" stop-color="#c5def8" stop-opacity=".94"/>
+    <stop offset="1" stop-color="#8dbcf0" stop-opacity=".92"/>
+  </linearGradient>
+  <pattern id="hatch" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <path d="M0 0V11" stroke="#eaf4ff" stroke-width="3.1" opacity=".92"/>
+  </pattern>
+  <!-- Fine paper-like grain, deliberately low contrast. -->
+  <filter id="paperGrain" x="-3%" y="-3%" width="106%" height="106%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="2" seed="12" result="noise"/>
+    <feColorMatrix in="noise" type="saturate" values="0" result="mono"/>
+    <feComponentTransfer in="mono" result="softNoise"><feFuncA type="table" tableValues="0 .12"/></feComponentTransfer>
+    <feBlend in="SourceGraphic" in2="softNoise" mode="soft-light"/>
+  </filter>
+  <filter id="activeShadow" x="-12%" y="-8%" width="124%" height="118%">
+    <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#174fae" flood-opacity=".16"/>
+  </filter>
+</defs>`;
+let out=defs;
+for(let v=30000;v<=70000;v+=10000){const y=base-v/max*plotH;out+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#eff1f4" stroke-width="1"/><text x="7" y="${y+5}" font-size="15" fill="#8e949e">${v/1000}k</text>`;}
+// Draw each gap as exactly one quadrilateral. Its upper edge follows the drop
+// between stage tops; its lower edge stays level with the common chart baseline.
+for(let i=0;i<bars.length-1;i++){
+  const a=bars[i],b=bars[i+1],x1=a.x+a.w,x2=b.x;
+  const d=`M${x1},${a.y} L${x2},${b.y} L${x2},${base} L${x1},${base} Z`;
+  out+=`<path d="${d}" fill="url(#connectorFill)" filter="url(#paperGrain)"/>`;
+}
+// Bars sit over the connector edges, hiding seams without drawing extra bevels.
+bars.forEach((b,i)=>{
+  const active=i===selected;
+  const d=`M${b.x},${b.y} H${b.x+b.w} V${base} H${b.x} Z`;
+  if(active){
+    out+=`<path d="${d}" fill="url(#barSelected)" filter="url(#activeShadow)"/>`;
+    out+=`<path d="${d}" fill="transparent" filter="url(#paperGrain)"/>`;
+  }else{
+    out+=`<path d="${d}" fill="url(#barBase)" filter="url(#paperGrain)"/>`;
+    out+=`<path d="${d}" fill="url(#hatch)"/>`;
+  }
+  // Small glossy marker above each bar, matching the reference.
+  const capY=Math.max(2,b.y-15),capX=b.x+b.w*.42,capW=b.w*.16;
+  out+=`<rect x="${capX}" y="${capY}" width="${capW}" height="6" rx="3" fill="#8ebaf1" opacity=".94"/><rect x="${capX}" y="${capY}" width="${capW}" height="2" rx="1" fill="#e5f1ff" opacity=".96"/>`;
+});
+chart.innerHTML=out;
+const p=bars[selected],center=(p.x+p.w/2)/W*100;
+tooltip.style.left=`${Math.max(25,Math.min(75,center))}%`;
+tooltip.style.top=`${Math.max(20,Math.min(78,(p.y+48)/H*100))}%`;
+const c=conversion(selected),d=drop(selected);
+tooltip.innerHTML=`<strong>${short(stages[selected].value)}</strong> transactions <span class="sep">|</span> Conversion: <strong>${pct(c)}</strong> <span class="sep">|</span> Drop-off: <strong>${selected===0?'—':'-'+pct(d)}</strong>`;
+}
+function render(){renderMetrics();renderChart();token.textContent='/'+stages[selected].label.toLowerCase();result.classList.remove('show')}
+document.getElementById('promptForm').addEventListener('submit',e=>{e.preventDefault();let s=stages[selected],i=selected,prev=i?stages[i-1].value:null,loss=i?prev-s.value:0;result.innerHTML=`<strong>Funnel insight · ${safe(s.label)}</strong><br>${safe(promptText.value.trim()||'Explore this stage.')}<br><br>Current stage volume: <strong>${fmt(s.value)}</strong>. ${i?`Previous stage: ${fmt(prev)}. Difference: <strong>${fmt(loss)}</strong> transactions (${pct(drop(i))} drop-off), with ${pct(conversion(i))} conversion.`:'This is the first stage in the funnel, so no previous-stage drop-off is available.'}<br><span style="color:#9299a5;font-size:12px">Demo insight calculated from the values entered in this widget; no backend is connected.</span>`;result.classList.add('show')});render();
+})();
+</script></body></html>

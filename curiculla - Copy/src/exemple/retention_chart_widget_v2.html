@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retention chart widget</title>
+<style>
+:root{
+  --ink:#17171b; --muted:#929198; --pink:#d83d83; --pink-dark:#bd286f;
+  --pink-soft:#f4dce8; --line:#ecebed; --paper:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#f5f5f6;color:var(--ink);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.widget{width:min(100%,790px);margin:0 auto;background:rgba(255,255,255,.96);
+  border:1px solid rgba(30,25,32,.045);border-radius:30px;padding:34px 34px 26px;
+  box-shadow:0 16px 50px rgba(30,20,30,.045);position:relative;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.1;letter-spacing:-1.25px;margin:0;font-weight:720}
+.menu{width:56px;height:56px;border-radius:50%;border:1px solid #efedf0;background:#fff;
+  color:#77747b;font-size:22px;letter-spacing:2px;display:grid;place-items:center;cursor:pointer;
+  box-shadow:0 2px 8px rgba(30,20,30,.025)}
+.menu:hover{background:#fbf8fa}
+.chart-wrap{position:relative;margin-top:5px}
+svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
+.axis{stroke:#e9e7e9;stroke-width:1.3}
+.month{font-size:16px;fill:#8e8b92;font-weight:560}
+.area{fill:url(#areaGrad)}
+.stripes{fill:url(#stripePattern);opacity:.9}
+.step-under{fill:none;stroke:#f4c5da;stroke-width:9;stroke-linejoin:miter;opacity:.27}
+.step-line{fill:none;stroke:url(#lineGrad);stroke-width:5.8;stroke-linejoin:miter;stroke-linecap:square}
+.point{fill:var(--pink);stroke:#fff;stroke-width:3}
+.point-halo{fill:#f9d9e8;opacity:.48}
+.tooltip{position:absolute;min-width:88px;transform:translate(-50%,-100%);padding:10px 16px;
+  border-radius:18px;background:rgba(255,255,255,.96);border:1px solid rgba(40,30,40,.045);
+  box-shadow:0 8px 24px rgba(40,20,35,.10);font-size:18px;font-weight:750;text-align:center;
+  white-space:nowrap;pointer-events:none;transition:left .2s,top .2s}
+.tooltip:after{content:"";position:absolute;width:9px;height:9px;background:#fff;left:50%;bottom:-5px;
+  transform:translateX(-50%) rotate(45deg);border-right:1px solid rgba(40,30,40,.04);
+  border-bottom:1px solid rgba(40,30,40,.04)}
+.chart-hint{font-size:12px;color:#aaa6ad;margin:8px 0 0;text-align:right}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.subtle{font-size:12px;color:#a09ca3}
+.edit-btn{border:1px solid #eee9ed;background:#fff;color:#615b63;border-radius:11px;padding:9px 13px;
+  font:600 12px inherit;cursor:pointer}
+.edit-btn:hover{border-color:#e7c4d5;color:#ad2869}
+.editor{display:none;margin-top:16px;padding:15px;border:1px solid #f0e9ed;border-radius:16px;background:#fffafb}
+.editor.open{display:block}
+.editor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:#89838b;font-weight:650}
+.field input{width:100%;min-width:0;border:1px solid #ebe5e9;border-radius:9px;padding:9px 10px;
+  color:#28232a;background:white;font:600 13px inherit;outline:none}
+.field input:focus{border-color:#d75a94;box-shadow:0 0 0 3px #f9e5ef}
+.editor-note{font-size:11px;color:#9a949c;margin:12px 0 0}
+@media(max-width:560px){
+ body{padding:10px}.widget{padding:22px 17px 18px;border-radius:23px}
+ .menu{width:43px;height:43px}.editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tooltip{font-size:15px;padding:8px 12px}
+}
+</style>
+</head>
+<body>
+<section class="widget" aria-label="Retention analytics chart">
+  <div class="top">
+    <h1 id="chartTitle">Retention</h1>
+    <button class="menu" aria-label="More options" title="More options">···</button>
+  </div>
+  <div class="chart-wrap" id="chartWrap">
+    <div class="tooltip" id="tooltip">42%</div>
+    <svg id="chart" viewBox="0 0 720 660" role="img" aria-label="Monthly retention step chart">
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#df75a8" stop-opacity=".43"/>
+          <stop offset="42%" stop-color="#e9a4c4" stop-opacity=".27"/>
+          <stop offset="78%" stop-color="#f1cadd" stop-opacity=".13"/>
+          <stop offset="100%" stop-color="#f8eaf1" stop-opacity=".015"/>
+        </linearGradient>
+        <linearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#c52d75"/>
+          <stop offset="52%" stop-color="#e04a91"/>
+          <stop offset="100%" stop-color="#c52d75"/>
+        </linearGradient>
+        <pattern id="stripePattern" width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill="transparent"/>
+          <rect x="1" y="0" width="5" height="10" fill="#d94b8c" opacity=".17"/>
+          <rect x="6.8" y="0" width="1.1" height="10" fill="#fff" opacity=".62"/>
+        </pattern>
+        <filter id="soften" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="1.3"/>
+        </filter>
+      </defs>
+      <line class="axis" x1="18" y1="590" x2="702" y2="590"/>
+      <path id="areaPath" class="area"/>
+      <path id="stripePath" class="stripes"/>
+      <path id="lineGlow" class="step-under" filter="url(#soften)"/>
+      <path id="linePath" class="step-line"/>
+      <circle id="halo" class="point-halo" r="12"/>
+      <circle id="point" class="point" r="8.5"/>
+      <g id="labels"></g>
+    </svg>
+  </div>
+  <div class="controls">
+    <span class="subtle">Select a month to inspect its retention</span>
+    <button class="edit-btn" id="editToggle" type="button">Edit data</button>
+  </div>
+  <div class="editor" id="editor">
+    <div class="editor-grid" id="editorGrid"></div>
+    <p class="editor-note">Change a month name or value (0–100). The chart and selected percentage update automatically.</p>
+  </div>
+</section>
+<script>
+(() => {
+  const data = [
+    {month:"Jan", value:36},{month:"Jan", value:32},{month:"Jan", value:40},
+    {month:"Feb", value:54},{month:"Feb", value:54},{month:"Feb", value:48},
+    {month:"Mar", value:51},{month:"Mar", value:53},{month:"Mar", value:63},
+    {month:"Apr", value:64},{month:"Apr", value:66},{month:"Apr", value:55},
+    {month:"May", value:62},{month:"May", value:36},{month:"Jun", value:44},
+    {month:"Jun", value:40}
+  ];
+  let selected = 3;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const $ = id => document.getElementById(id);
+  const chart = $("chart"), tooltip = $("tooltip"), wrap = $("chartWrap");
+  const plot = {left:18, right:702, top:145, bottom:590};
+  const xAt = i => plot.left + (plot.right-plot.left) * i / (data.length-1);
+  const monthPositions = ["Jan","Feb","Mar","Apr","May","Jun"].map((month, i) => ({
+    month, x: plot.left + (plot.right-plot.left) * i / 5
+  }));
+  const yAt = v => plot.bottom - (v/100) * (plot.bottom-plot.top);
+  function makeStepPath(points, close=false){
+    if(!points.length) return "";
+    let d = `M ${points[0].x} ${points[0].y}`;
+    for(let i=1;i<points.length;i++) d += ` H ${points[i].x} V ${points[i].y}`;
+    if(close) d += ` L ${points[points.length-1].x} ${plot.bottom} L ${points[0].x} ${plot.bottom} Z`;
+    return d;
+  }
+  function render(){
+    const pts = data.map((d,i)=>({x:xAt(i),y:yAt(d.value)}));
+    const line = makeStepPath(pts);
+    const area = makeStepPath(pts,true);
+    $("linePath").setAttribute("d",line);
+    $("lineGlow").setAttribute("d",line);
+    $("areaPath").setAttribute("d",area);
+    $("stripePath").setAttribute("d",area);
+    const p=pts[selected];
+    $("point").setAttribute("cx",p.x); $("point").setAttribute("cy",p.y);
+    $("halo").setAttribute("cx",p.x); $("halo").setAttribute("cy",p.y);
+    tooltip.textContent = data[selected].value + "%";
+    const vbW=720, vbH=660;
+    const rect=chart.getBoundingClientRect();
+    const scaleX=rect.width/vbW, scaleY=rect.height/vbH;
+    tooltip.style.left=(p.x*scaleX)+"px";
+    tooltip.style.top=(p.y*scaleY-12)+"px";
+    const labels=$("labels"); labels.innerHTML="";
+    monthPositions.forEach(({month,x})=>{
+      const t=document.createElementNS(svgNS,"text");
+      t.setAttribute("x",x); t.setAttribute("y",646);
+      t.setAttribute("text-anchor","middle"); t.setAttribute("class","month");
+      t.textContent=month; labels.appendChild(t);
+    });
+    buildEditor();
+  }
+  function buildEditor(){
+    const grid=$("editorGrid"); grid.innerHTML="";
+    data.forEach((d,i)=>{
+      const field=document.createElement("div"); field.className="field";
+      const label=document.createElement("label"); label.textContent="Sample "+(i+1);
+      const name=document.createElement("input"); name.value="Sample "+(i+1); name.maxLength=8; name.disabled=true; name.setAttribute("aria-label","Month "+(i+1));
+      const val=document.createElement("input"); val.type="number"; val.min=0; val.max=100; val.value=d.value; val.setAttribute("aria-label","Retention "+d.month);
+      
+      val.addEventListener("input",()=>{d.value=Math.max(0,Math.min(100,Number(val.value)||0));renderChartOnly();});
+      field.append(label,name,val); grid.appendChild(field);
+    });
+  }
+  function renderLabelsOnly(){
+    const labels=$("labels"); [...labels.children].forEach((t,i)=>t.textContent=data[i].month);
+  }
+  function renderChartOnly(){
+    const pts=data.map((d,i)=>({x:xAt(i),y:yAt(d.value)})), line=makeStepPath(pts), area=makeStepPath(pts,true);
+    $("linePath").setAttribute("d",line); $("lineGlow").setAttribute("d",line);
+    $("areaPath").setAttribute("d",area); $("stripePath").setAttribute("d",area);
+    const p=pts[selected]; $("point").setAttribute("cx",p.x);$("point").setAttribute("cy",p.y);
+    $("halo").setAttribute("cx",p.x);$("halo").setAttribute("cy",p.y);
+    tooltip.textContent=data[selected].value+"%";
+    const rect=chart.getBoundingClientRect();
+    tooltip.style.left=(p.x*rect.width/720)+"px";
+    tooltip.style.top=(p.y*rect.height/660-12)+"px";
+  }
+  chart.addEventListener("click", e=>{
+    const r=chart.getBoundingClientRect(), x=(e.clientX-r.left)*720/r.width;
+    selected=data.reduce((best,d,i)=>Math.abs(xAt(i)-x)<Math.abs(xAt(best)-x)?i:best,0);
+    renderChartOnly();
+  });
+  $("editToggle").addEventListener("click",()=>{
+    $("editor").classList.toggle("open");
+    $("editToggle").textContent=$("editor").classList.contains("open")?"Close editor":"Edit data";
+  });
+  window.addEventListener("resize",renderChartOnly);
+  render();
+})();
+</script>
+</body>
+</html>
